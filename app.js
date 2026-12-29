@@ -240,10 +240,18 @@ function hotelRate(){
   return !tanggal ? 0 : tanggal >= '2026-12-15' ? 425000 : 375000;
 }
 function kendaraanPribadiValue(){
-  const km=Math.max(0,num('pKmPribadi'));
-  const tanggal=tanggalMulaiTarif();
-  if(!tanggal)return 0;
-  return Math.min(km*3500,tanggal >= '2026-12-15' ? 400000 : 700000);
+  const km = Math.max(0, num('pKmPribadi'));
+
+  const tanggalMulai = String(
+    selectedSppd?.tanggal_mulai || ''
+  ).substring(0,10);
+
+  const tarifBaru = tanggalMulai >= '2026-12-15';
+
+  const tarifPerKm = tarifBaru ? 2000 : 3500;
+  const batasMaksimal = tarifBaru ? 400000 : 700000;
+
+  return Math.min(km * tarifPerKm, batasMaksimal);
 }
 function togglePjpdSignatureOther(n){
   const jenis=val(`pTtd${n}Jenis`);
