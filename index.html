@@ -102,13 +102,13 @@ textarea{min-height:75px}.section{font-weight:700;color:var(--navy);border-botto
       <div class="section">Rincian Biaya</div>
       <div class="grid2">
         <div><label>Hari Hotel</label><input id="pHotelQty" type="number" min="0" value="0" oninput="recalc()"></div>
-        <div><label>Tarif Hotel</label><input id="pHotelTarifFixed" value="Rp375.000 / Hari" disabled></div>
+        <div><label>Tarif Hotel</label><input id="pHotelTarifFixed" value="Sesuai tanggal mulai SPPD" disabled></div>
       </div>
       <div class="grid2"><div><label>Hari Uang Saku</label><input id="pSakuQty" type="number" min="0" value="0" oninput="recalc()"></div><div><label>Tarif Uang Saku</label><input id="pSakuTarifFixed" value="Rp150.000 / Hari" disabled></div></div>
       <div class="grid2"><div><label>Hari Uang Makan</label><input id="pMakanQty" type="number" min="0" value="0" oninput="recalc()"></div><div><label>Tarif Uang Makan</label><input id="pMakanTarifFixed" value="Rp75.000 / Hari" disabled></div></div>
 
       <div class="section">Kendaraan Pribadi</div>
-      <div class="muted" style="margin-bottom:8px">Tarif Rp3.500 per KM, maksimal penggantian Rp700.000.</div>
+      <div class="muted" style="margin-bottom:8px"><span id="pKmTarifInfo">Sebelum 15 Desember 2026: Rp3.500/km, maksimal Rp700.000. Mulai 15 Desember 2026: Rp2.000/km, maksimal Rp400.000.</span></div>
       <div class="grid2"><div><label>Jarak (KM)</label><input id="pKmPribadi" type="number" min="0" value="0" oninput="recalc()"></div><div><label>Nilai Kendaraan Pribadi</label><input id="pKmNilai" disabled></div></div>
 
       <div class="section">Biaya Tambahan</div>
@@ -353,7 +353,7 @@ textarea{min-height:75px}.section{font-weight:700;color:var(--navy);border-botto
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="config.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 <script src="dashboard.js?v=14"></script>
 
 <div id="finalizeSettingsModal" class="modal hidden">
