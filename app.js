@@ -201,11 +201,10 @@ async function downloadSppdPdf(json){
 }
 
 async function loadTariffs(){
-  // Tarif standar PJPD sekarang fixed:
-  // Hotel Rp375.000/hari sebelum 15 Desember 2026; Rp425.000/hari mulai tanggal tersebut
-  // Uang Saku Rp150.000/hari
-  // Uang Makan Rp75.000/hari
-  return;
+  tariffs=[];
+  const {data,error}=await sb.from('tariffs').select('komponen,nominal,berlaku_mulai,berlaku_sampai').eq('aktif',true);
+  if(error){alert('Master tarif gagal dimuat: '+error.message);return;}
+  tariffs=data||[];
 }
 function fillTariff(id,k){$(id).innerHTML='<option value="">Pilih tarif</option>'+tariffs.filter(t=>t.komponen===k).map(t=>`<option value="${t.nominal}" data-tipe="${t.tipe}">${esc(t.label)}</option>`).join('')}
 let sppdTimer;
@@ -235,24 +234,17 @@ function tanggalMulaiTarif(){
   const tanggal=String(selectedSppd?.tanggal_mulai||'').slice(0,10);
   return /^\d{4}-\d{2}-\d{2}$/.test(tanggal) ? tanggal : '';
 }
-function hotelRate(){
-  const tanggal=tanggalMulaiTarif();
-  return !tanggal ? 0 : tanggal >= '2026-12-15' ? 425000 : 375000;
+function periodRate(component){
+  const date=tanggalMulaiTarif();
+  if(!date)return null;
+  const matches=tariffs.filter(t=>t.komponen===component && t.berlaku_mulai && t.berlaku_mulai<=date && (!t.berlaku_sampai || t.berlaku_sampai>=date));
+  if(matches.length!==1 || matches[0].nominal==null || !Number.isFinite(Number(matches[0].nominal)) || Number(matches[0].nominal)<=0)return null;
+  return Number(matches[0].nominal);
 }
-function kendaraanPribadiValue(){
-  const km = Math.max(0, num('pKmPribadi'));
-
-  const tanggalMulai = String(
-    selectedSppd?.tanggal_mulai || ''
-  ).substring(0,10);
-
-  const tarifBaru = tanggalMulai >= '2026-12-15';
-
-  const tarifPerKm = tarifBaru ? 2000 : 3500;
-  const batasMaksimal = tarifBaru ? 400000 : 700000;
-
-  return Math.min(km * tarifPerKm, batasMaksimal);
-}
+function hotelRate(){return periodRate('Hotel');}
+function kmRate(){return periodRate('Kendaraan Pribadi');}
+function kmCap(){const d=tanggalMulaiTarif();return !d?0:d>='2026-12-15'?400000:700000;}
+function kendaraanPribadiValue(){return Math.min(Math.max(0,num('pKmPribadi'))*(kmRate()??0),kmCap());}
 function togglePjpdSignatureOther(n){
   const jenis=val(`pTtd${n}Jenis`);
   $(`pTtd${n}LabelWrap`).classList.toggle('hidden',jenis!=='LAINNYA');
@@ -285,16 +277,17 @@ function getDetails(){
   if(hQty>0)det.push({komponen:'Uang Hotel',qty:hQty,satuan:'Hari',tarif:hRate,jumlah:hQty*hRate,urutan:1});
   const sQty=num('pSakuQty'),sRate=150000;if(sQty>0||sRate>0)det.push({komponen:'Uang Saku',qty:sQty,satuan:'Hari',tarif:sRate,jumlah:sQty*sRate,urutan:2});
   const mQty=num('pMakanQty'),mRate=75000;if(mQty>0||mRate>0)det.push({komponen:'Uang Makan',qty:mQty,satuan:'Hari',tarif:mRate,jumlah:mQty*mRate,urutan:3});
-  const km=num('pKmPribadi'),kmValue=kendaraanPribadiValue();if(km>0)det.push({komponen:'Kendaraan Pribadi',qty:km,satuan:'KM',tarif:3500,jumlah:kmValue,urutan:4});
+  const km=num('pKmPribadi'),kmValue=kendaraanPribadiValue();if(km>0)det.push({komponen:'Kendaraan Pribadi',qty:km,satuan:'KM',tarif:kmRate(),jumlah:kmValue,urutan:4});
   [...document.querySelectorAll('#extraRows .costrow')].forEach((r,j)=>{const q=Number(r.querySelector('.exQty').value||0),rate=Number(r.querySelector('.exRate').value||0),name=r.querySelector('.exName').value.trim();if(name)det.push({komponen:name,qty:q,satuan:r.querySelector('.exUnit').value,tarif:rate,jumlah:q*rate,urutan:10+j})});
   return det;
 }
-function recalc(){if($('pKmNilai'))$('pKmNilai').value=rp(kendaraanPribadiValue());const total=getDetails().reduce((a,x)=>a+x.jumlah,0),sel=total;$('sumTotal').textContent=rp(total);$('sumSelisih').textContent=rp(sel);$('sumTerbilang').textContent=terbilang(Math.abs(sel))+' Rupiah'}
+function recalc(){const hr=hotelRate(),kr=kmRate();if($('pHotelTarifFixed'))$('pHotelTarifFixed').value=hr===null?'Tarif belum tersedia':rp(hr)+' / Hari';if($('pKmTarifInfo'))$('pKmTarifInfo').textContent=kr===null?'Tarif belum tersedia':rp(kr)+'/km, maksimal '+rp(kmCap());if($('pKmNilai'))$('pKmNilai').value=rp(kendaraanPribadiValue());const total=getDetails().reduce((a,x)=>a+x.jumlah,0),sel=total;$('sumTotal').textContent=rp(total);$('sumSelisih').textContent=rp(sel);$('sumTerbilang').textContent=terbilang(Math.abs(sel))+' Rupiah'}
 function terbilang(n){n=Math.floor(Math.abs(Number(n)||0));const a=['','Satu','Dua','Tiga','Empat','Lima','Enam','Tujuh','Delapan','Sembilan','Sepuluh','Sebelas'];function b(x){if(x<12)return a[x];if(x<20)return b(x-10)+' Belas';if(x<100)return b(Math.floor(x/10))+' Puluh '+b(x%10);if(x<200)return 'Seratus '+b(x-100);if(x<1000)return b(Math.floor(x/100))+' Ratus '+b(x%100);if(x<2000)return 'Seribu '+b(x-1000);if(x<1e6)return b(Math.floor(x/1000))+' Ribu '+b(x%1000);if(x<1e9)return b(Math.floor(x/1e6))+' Juta '+b(x%1e6);if(x<1e12)return b(Math.floor(x/1e9))+' Miliar '+b(x%1e9);return String(x)}return b(n).replace(/\s+/g,' ').trim()}
 function terbilangKL(n){if(Number(n)===0)return'Nihil';return(Number(n)>0?'Kurang Bayar — ':'Lebih Bayar — ')+terbilang(n)+' Rupiah'}
 async function submitPjpd(){
   if(!selectedSppd)return alert('Pilih SPPD.');
   if(!tanggalMulaiTarif())return alert('Tanggal mulai SPPD tidak tersedia. PJPD tidak dapat disimpan.');
+  if((num('pHotelQty')>0 && hotelRate()===null)||(num('pKmPribadi')>0 && kmRate()===null))return alert('Master tarif tidak tersedia atau periode tarif tumpang tindih. Hubungi HR.');
   if(!val('pBank')||!val('pRek'))return alert('Bank/No Rekening belum ada di master karyawan.');
 
   const ttd2=readPjpdSignature(2);
